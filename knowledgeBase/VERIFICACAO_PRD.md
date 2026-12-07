@@ -185,4 +185,10 @@ As 38 questoes da edicao local de 2023 foram conferidas contra a prova e o gabar
 - Com a correção, a prova de 2025 gera 80 questões numeradas e o gabarito aplica 79 respostas. As 80 questões ficam sinalizadas para revisão porque o texto selecionável da prova contém só as alternativas A–D; a quinta alternativa precisa ser adicionada manualmente antes da publicação.
 - Verificações executadas: `npm run lint`, `npm run typecheck`, `npm test` (40 testes), `npm run validate:official-enade` (7 fixtures, 248/248 questões), build de produção (`npx next build`) e E2E completo nos 3 navegadores (12/12: 4 specs × Chromium, Firefox e WebKit). O script `npm run build` falhou apenas no passo `prisma generate` porque um worker de desenvolvimento já em execução mantinha o DLL do Prisma bloqueado; o build da aplicação passou.
 
+## Revalidação de provas de outras áreas em 07/12/2026
+
+- O parser normaliza rótulos de questão quebrados por espaços e reconhece o questionário de percepção mesmo quando a extração do PDF separa caracteres. Cabeçalhos de questões discursivas são ignorados na segmentação das questões objetivas.
+- Agronomia, Biomedicina e Educação Física (2019) foram adicionadas como fixtures estruturais. Cada uma produziu 35 questões objetivas com cinco alternativas; não houve questões ausentes, extras, duplicadas, malformadas nem resíduos de rodapé.
+- `npm run validate:official-enade` passou nas 12 fixtures do manifesto, com 496 questões extraídas no total. A validação estrutural confirma compatibilidade com estas provas digitais; não certifica precisão semântica nem dispensa a revisão visual sinalizada.
+
 

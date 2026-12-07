@@ -29,6 +29,7 @@ Os testes E2E dos fluxos de administrador, importação e estudante passaram em 
 - Definir destino e frequência de backups, retenção e objetivos de recuperação; automatizar e testar a restauração. Volumes persistentes não são backup.
 - Preparar hospedagem e armazenamento privado de PDFs antes de uma implantação remota. A configuração Docker atual é para desenvolvimento local.
 - Validar OCR de gabaritos com PDFs escaneados de diferentes qualidades e layouts; a fixture de 2025 (tabela de 80 respostas em imagem) já está coberta por teste unitário e E2E, com 79/80 respostas reconhecidas e conferência obrigatória antes da publicação. Ampliar fixtures oficiais para outros anos/áreas conforme a cobertura desejada. A extração de questões de provas escaneadas permanece fora do escopo.
+- A inclusão de uma área não depende de cadastro de curso. A cobertura estrutural agora inclui Agronomia, Biomedicina e Educação Física (2019), além das provas de Computação. O parser ainda tem alguns filtros de cabeçalho calibrados em provas antigas; se outras provas trouxerem resíduos em novos formatos de cabeçalho, vale generalizar essa limpeza por posição/repetição. A cobertura atual não garante PDFs com estrutura diferente nem substitui revisão humana.
 
 ## Fora das pendências de implementação
 

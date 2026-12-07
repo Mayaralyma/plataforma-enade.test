@@ -184,6 +184,17 @@ test("estudante se cadastra, tem acesso restrito e conclui um simulado", async (
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("button", { name: /Voltar ao histórico/ }).click();
   await expect(page.getByRole("heading", { name: "Meu histórico" })).toBeVisible();
+  const historySearch = page.getByRole("textbox", { name: "Buscar histórico por curso, área ou ano" });
+  await historySearch.fill("sistemas de informacao");
+  await expect(page.locator(".history-card")).toHaveCount(1);
+  await expect(page.locator(".history-card")).toContainText("Sistemas de Informação");
+  await historySearch.fill("2023");
+  await expect(page.locator(".history-card")).toHaveCount(1);
+  await historySearch.fill("Biomedicina");
+  await expect(page.getByText("Nenhum simulado encontrado", { exact: true })).toBeVisible();
+  await expect(page.locator(".history-card")).toHaveCount(0);
+  await historySearch.fill("");
+  await expect(page.locator(".history-card")).toHaveCount(1);
   await expectNoHorizontalOverflow("histórico mobile");
   await expectElementFits(".history-card", "cartão do histórico mobile");
   await expectControlInViewport(/Ver resultado/);
@@ -196,12 +207,44 @@ test("estudante se cadastra, tem acesso restrito e conclui um simulado", async (
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("button", { name: /Ver resultado/ }).first().click();
   await expect(page.getByRole("heading", { name: "Mais um passo na sua preparação." })).toBeVisible();
+  await expect(page.getByText("A · A revisão e os testes frequentes", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("C · O backend", { exact: true })).toHaveCount(2);
   await expectNoHorizontalOverflow("resultado do histórico mobile");
   await expectElementFits(".result-hero", "destaque do histórico mobile");
   await expectElementFits(".result-summary", "resumo do histórico mobile");
   await expectControlInViewport(/Voltar ao histórico/);
   await screenshot("student-history-result-mobile-375");
   await page.setViewportSize({ width: 1280, height: 900 });
+
+  const previousResultResponse = await page.request.get(`/api/simulations/${simulationId}`);
+  expect(previousResultResponse.status()).toBe(200);
+  const previousResult = await previousResultResponse.json() as { status: string; score: number; answers: { selected: string | null }[] };
+  expect(previousResult.status).toBe("FINISHED");
+  const backToHistory = page.getByRole("button", { name: /Voltar ao histórico/ });
+  await backToHistory.click();
+  const editionHistoryCard = page.locator(".history-card").filter({ hasText: "Sistemas de Informação" }).first();
+  const retryResponsePromise = page.waitForResponse((response) => response.url().endsWith("/api/simulations") && response.request().method() === "POST" && response.status() === 201);
+  await editionHistoryCard.getByRole("button", { name: "Tentar novamente" }).click();
+  const retryCreated = await (await retryResponsePromise).json() as { id: string };
+  expect(retryCreated.id).not.toBe(simulationId);
+  await expect(page.getByRole("heading", { name: /Qual prática ajuda/ })).toBeVisible();
+
+  const [retriedResultResponse, retrySimulationResponse, updatedHistoryResponse] = await Promise.all([
+    page.request.get(`/api/simulations/${simulationId}`),
+    page.request.get(`/api/simulations/${retryCreated.id}`),
+    page.request.get("/api/simulations"),
+  ]);
+  expect(retriedResultResponse.status()).toBe(200);
+  const retriedResult = await retriedResultResponse.json() as typeof previousResult;
+  expect(retriedResult.status).toBe("FINISHED");
+  expect(retriedResult.score).toBe(previousResult.score);
+  expect(retriedResult.answers.map((answer) => answer.selected)).toEqual(previousResult.answers.map((answer) => answer.selected));
+  expect(retrySimulationResponse.status()).toBe(200);
+  expect((await retrySimulationResponse.json()).status).toBe("IN_PROGRESS");
+  expect(updatedHistoryResponse.status()).toBe(200);
+  const updatedHistory = await updatedHistoryResponse.json() as { id: string }[];
+  expect(updatedHistory.some((simulation) => simulation.id === simulationId)).toBe(true);
+  expect(updatedHistory.some((simulation) => simulation.id === retryCreated.id)).toBe(true);
 
   const ownHistory = await page.request.get("/api/simulations");
   expect(ownHistory.status()).toBe(200);

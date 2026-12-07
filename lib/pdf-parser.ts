@@ -16,6 +16,21 @@ function pageNumberFromLine(line: string) {
   return match ? Number(match[1]) : undefined;
 }
 
+function findPerceptionMarkerIndex(text: string) {
+  let compact = "";
+  const sourceOffsets: number[] = [];
+  for (let index = 0; index < text.length; index += 1) {
+    if (/\s/.test(text[index])) continue;
+    const normalized = text[index].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    for (const character of normalized) {
+      compact += character;
+      sourceOffsets.push(index);
+    }
+  }
+  const marker = /QUESTION.{0,8}RIODEPERCEP.{0,8}ODAPROVA|AVALI.{0,8}GLOBALDAPROVA/.exec(compact);
+  return marker ? sourceOffsets[marker.index] : -1;
+}
+
 function isPageBreakLine(line: string) {
   return line === pageBreakMarker || numberedPageMarker.test(line);
 }
@@ -33,6 +48,8 @@ function splitQuestionHeadings(line: string, hasExplicitHeadings: boolean) {
   let match: RegExpExecArray | null;
   questionHeadingGlobal.lastIndex = 0;
   while ((match = questionHeadingGlobal.exec(compact))) {
+    const headingText = compact.slice(match.index, questionHeadingGlobal.lastIndex);
+    if (/DISCURSIVA/i.test(headingText)) continue;
     const beforeRaw = compact.slice(0, match.index);
     const before = beforeRaw.replace(/[^A-Za-zÀ-ÿ0-9]+/g, " ").trim();
     const beforeIsHeadingOnly = /^(?:QUEST[\s\S]{0,15}?O\s*\d{1,3}[\s.)\-:]*)+$/i.test(beforeRaw.trim());
@@ -239,31 +256,28 @@ export function extractQuestions(text: string, extractOptions?: ExtractQuestions
     .replace(/\*\d{1,2}\*[ \t]*\*R\d{7,}\*/gi, "\n" + pageBreakMarker + "\n")
     .replace(/\*R\d{7,}\*/gi, "\n" + pageBreakMarker + "\n");
   const normalized = repairKnownSplitWords(removePdfArtifacts(markedPageBreaks)).replace(/\r/g, "").replace(/[\t ]+/g, " ");
-  let lines = normalized.split("\n").map((line) => line.trim()).filter(Boolean);
+  let lines = normalized.split("\n").map((line) => line
+    .replace(/Q\s*U\s*E\s*S\s*T\s*(?:Ã|A)?\s*O/gi, (label) => label.replace(/\s+/g, ""))
+    .trim()).filter(Boolean);
   
-  const perceptionMarker = /(?:QUESTION.{0,5}RIO\s+DE\s+PERCEP.{0,5}O\s+DA\s+PROVA|AVALIA.{0,8}GLOBAL\s+DA\s+PROVA)/i;
   const tableOfContentsMarker = /(?:OBJETIVAS|DISCURSIVA|N[ÚU]MERO\s+DAS\s+QUEST|COMPOSI[ÇC][ÃA]O)/i;
   const sectionRangeMarker = /\d{1,3}\s*(?:a|-|–)\s*\d{1,3}/i;
   let perceptionStart = -1;
   for (let index = 0; index < lines.length; index += 1) {
-if (perceptionMarker.test(lines[index]) && !tableOfContentsMarker.test(lines[index]) && !sectionRangeMarker.test(lines[index])) {
+    const markerIndex = findPerceptionMarkerIndex(lines[index]);
+    if (markerIndex < 0 || tableOfContentsMarker.test(lines[index]) || sectionRangeMarker.test(lines[index])) continue;
+    const beforeQuestionCount = lines.slice(0, index).filter((line) => /(?:^|\b)QUEST[\s\S]{0,15}?O\s*\d{1,3}\b/i.test(line.replace(/\s+/g, " "))).length;
+    const afterQuestionCount = lines.slice(index).filter((line) => /(?:^|\b)QUEST[\s\S]{0,15}?O\s*\d{1,3}\b/i.test(line.replace(/\s+/g, " "))).length;
+    if (beforeQuestionCount >= 10 || afterQuestionCount < 3) {
       perceptionStart = index;
       break;
     }
   }
   if (perceptionStart >= 0) {
-    
-    const markerIndex = lines[perceptionStart].search(perceptionMarker);
-    const questionEnd = lines[perceptionStart].slice(0, markerIndex).trim();
+    const markerIndex = findPerceptionMarkerIndex(lines[perceptionStart]);
+    const questionEnd = markerIndex < 0 ? "" : lines[perceptionStart].slice(0, markerIndex).trim();
     const beforePerception = lines.slice(0, perceptionStart);
-    const beforeQuestionCount = beforePerception.filter((line) => /(?:^|\b)QUEST[\s\S]{0,15}?O\s*\d{1,3}\b/i.test(line.replace(/\s+/g, " "))).length;
-    const afterPerception = lines.slice(perceptionStart);
-    
-    const afterQuestionCount = afterPerception.filter((line) => /(?:^|\b)QUEST[\s\S]{0,15}?O\s*\d{1,3}\b/i.test(line.replace(/\s+/g, " "))).length;
-    
-    if (beforeQuestionCount >= 10 || afterQuestionCount < 3) {
-      lines = [...beforePerception, ...(questionEnd ? [questionEnd] : [])];
-    }
+    lines = [...beforePerception, ...(questionEnd ? [questionEnd] : [])];
   }
   const sawVisualMarkers = lines.includes(visualContentMarker);
   const hasExplicitHeadings = lines.some((line) => questionHeading.test(line.replace(/\s+/g, " ")));
