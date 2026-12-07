@@ -95,7 +95,7 @@ export function Dashboard({ user }: Props) {
         {isAdmin && (view === "overview" || view === "import") && <AdminOverview jobs={jobs} pending={pending} onGo={setView} onUpload={uploadExam} onKeyUpload={uploadKey} busy={busy} showImport={view === "import"} />}
         {isAdmin && view === "review" && <AdminReview questions={pending} search={search} setSearch={setSearch} notify={notify} refresh={refresh} />}
         {!isAdmin && view === "practice" && <StudentPractice editions={editions} simulations={completedSims} average={average} onStart={openSimulation} busy={busy} onGo={setView} />}
-        {!isAdmin && view === "history" && <StudentHistory simulations={simulations} onOpen={openResult} />}
+        {!isAdmin && view === "history" && <StudentHistory simulations={simulations} onOpen={openResult} onRetake={openSimulation} busy={busy} />}
         {!isAdmin && view === "simulation" && activeSim && <SimulationRun simulation={activeSim} onDone={async (id) => { await refresh(); setActiveSim(await api<Sim>(`/api/simulations/${id}`)); setView("result"); notify("Simulado finalizado. Confira sua correção."); }} notify={notify} />}
         {!isAdmin && view === "result" && activeSim && <SimulationResult simulation={activeSim} onBack={() => setView("history")} />}
       </div>

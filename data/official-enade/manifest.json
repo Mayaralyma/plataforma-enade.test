@@ -1,6 +1,36 @@
 {
   "fixtures": [
     {
+      "id": "2019-agronomia",
+      "year": 2019,
+      "area": "Agronomia",
+      "proof": "2019-agronomia/prova_AGRONOMIA.pdf",
+      "answerKey": "2019-agronomia/gabarito_agronomia.pdf",
+      "expectedQuestions": 35,
+      "expectedProofPages": 32,
+      "expectedAnswerKeyPages": 1
+    },
+    {
+      "id": "2019-biomedicina",
+      "year": 2019,
+      "area": "Biomedicina",
+      "proof": "2019-biomedicina/prova_BIOMEDICINA.pdf",
+      "answerKey": "2019-biomedicina/gabarito_biomedicina.pdf",
+      "expectedQuestions": 35,
+      "expectedProofPages": 32,
+      "expectedAnswerKeyPages": 1
+    },
+    {
+      "id": "2019-educacao-fisica",
+      "year": 2019,
+      "area": "Educação Física",
+      "proof": "2019-educação-fisica/prova_EDUCACAO_FISICA.pdf",
+      "answerKey": "2019-educação-fisica/gabarito_educacao_fisica.pdf",
+      "expectedQuestions": 35,
+      "expectedProofPages": 32,
+      "expectedAnswerKeyPages": 1
+    },
+    {
       "id": "2021-sistemas-informacao",
       "year": 2021,
       "area": "Sistemas de Informação",
